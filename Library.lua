@@ -149,7 +149,7 @@ function Library:CreateLabel(Properties, IsHud)
         BackgroundTransparency = 1;
         FontFace = Library.Font;
         TextColor3 = Library.FontColor;
-        TextSize = 16;
+        TextSize = 13;
         TextStrokeTransparency = 0;
     });
 
@@ -191,7 +191,7 @@ function Library:MakeDraggable(Instance, Cutoff)
 end;
 
 function Library:AddToolTip(InfoStr, HoverInstance)
-    local X, Y = Library:GetTextBounds(InfoStr, Library.Font, 14);
+    local X, Y = Library:GetTextBounds(InfoStr, Library.Font, 12);
     local Tooltip = Library:Create('Frame', {
         BackgroundColor3 = Library.MainColor,
         BorderColor3 = Library.OutlineColor,
@@ -206,7 +206,7 @@ function Library:AddToolTip(InfoStr, HoverInstance)
     local Label = Library:CreateLabel({
         Position = UDim2.fromOffset(3, 1),
         Size = UDim2.fromOffset(X, Y);
-        TextSize = 14;
+        TextSize = 12;
         Text = InfoStr,
         TextColor3 = Library.FontColor,
         TextXAlignment = Enum.TextXAlignment.Left;
@@ -1270,7 +1270,7 @@ do
         local PickOuter = Library:Create('Frame', {
             BackgroundColor3 = Color3.new(0, 0, 0);
             BorderColor3 = Color3.new(0, 0, 0);
-            Size = UDim2.new(0, 28, 0, 15);
+            Size = UDim2.new(0, 34, 0, 15);
             ZIndex = 6;
             Parent = ToggleLabel;
         });
@@ -1291,12 +1291,22 @@ do
 
         local DisplayLabel = Library:CreateLabel({
             Size = UDim2.new(1, 0, 1, 0);
-            TextSize = 13;
+            TextSize = 11;
             Text = Info.Default;
-            TextWrapped = true;
+            TextWrapped = false;
             ZIndex = 8;
             Parent = PickInner;
         });
+
+        local function UpdatePickSize()
+            local text = DisplayLabel.Text or ''
+            local textWidth = Library:GetTextBounds(text, Library.Font, 11)
+            local width = math.max(textWidth + 8, 34)
+            PickOuter.Size = UDim2.new(0, width, 0, 15)
+        end
+
+        DisplayLabel:GetPropertyChangedSignal('Text'):Connect(UpdatePickSize);
+        UpdatePickSize();
 
         local ModeSelectOuter = Library:Create('Frame', {
             BorderColor3 = Color3.new(0, 0, 0);
@@ -1350,9 +1360,10 @@ do
         });
 
         local TagLabel = Library:CreateLabel({
+            Name = 'TagLabel';
             Size = UDim2.new(0, 0, 1, 0);
             AutomaticSize = Enum.AutomaticSize.X;
-            TextSize = 13;
+            TextSize = 12;
             FontFace = Library.Font;
             TextColor3 = Color3.fromRGB(255, 255, 255);
             TextXAlignment = Enum.TextXAlignment.Left;
@@ -1360,6 +1371,7 @@ do
             ZIndex = 111;
             Parent = RowFrame;
         }, true);
+        TagLabel.Name = 'TagLabel';
 
         local tagStroke = TagLabel:FindFirstChildOfClass("UIStroke")
         if tagStroke then tagStroke.Transparency = 1 end
@@ -1367,9 +1379,10 @@ do
         Library:ApplyAccentGradient(TagLabel, 0, true);
 
         local NameLabel = Library:CreateLabel({
+            Name = 'NameLabel';
             Size = UDim2.new(0, 0, 1, 0);
             AutomaticSize = Enum.AutomaticSize.X;
-            TextSize = 13;
+            TextSize = 12;
             FontFace = Library.Font;
             TextColor3 = Library.FontColor;
             TextXAlignment = Enum.TextXAlignment.Left;
@@ -1377,6 +1390,7 @@ do
             ZIndex = 111;
             Parent = RowFrame;
         }, true);
+        NameLabel.Name = 'NameLabel';
 
         local nameStroke = NameLabel:FindFirstChildOfClass("UIStroke")
         if nameStroke then nameStroke.Transparency = 1 end
@@ -1390,7 +1404,7 @@ do
             local Label = Library:CreateLabel({
                 Active = false;
                 Size = UDim2.new(1, 0, 0, 15);
-                TextSize = 13;
+                TextSize = 12;
                 Text = Mode;
                 ZIndex = 16;
                 Parent = ModeSelectInner;
@@ -1677,7 +1691,7 @@ do
 
         local TextLabel = Library:CreateLabel({
             Size = UDim2.new(1, -4, 0, 15);
-            TextSize = 14;
+            TextSize = 13;
             Text = Text;
             TextWrapped = DoesWrap or false,
             TextXAlignment = Enum.TextXAlignment.Left;
@@ -1686,7 +1700,7 @@ do
         });
 
         if DoesWrap then
-            local Y = select(2, Library:GetTextBounds(Text, Library.Font, 14, Vector2.new(TextLabel.AbsoluteSize.X, math.huge)))
+            local Y = select(2, Library:GetTextBounds(Text, Library.Font, 13, Vector2.new(TextLabel.AbsoluteSize.X, math.huge)))
             TextLabel.Size = UDim2.new(1, -4, 0, Y)
         else
             Library:Create('UIListLayout', {
@@ -1705,7 +1719,7 @@ do
             TextLabel.Text = Text
 
             if DoesWrap then
-                local Y = select(2, Library:GetTextBounds(Text, Library.Font, 14, Vector2.new(TextLabel.AbsoluteSize.X, math.huge)))
+                local Y = select(2, Library:GetTextBounds(Text, Library.Font, 13, Vector2.new(TextLabel.AbsoluteSize.X, math.huge)))
                 TextLabel.Size = UDim2.new(1, -4, 0, Y)
             end
 
@@ -1764,7 +1778,7 @@ do
 
             local Label = Library:CreateLabel({
                 Size = UDim2.new(1, 0, 1, 0);
-                TextSize = 14;
+                TextSize = 13;
                 Text = Button.Text;
                 ZIndex = 6;
                 Parent = Inner;
@@ -1964,7 +1978,7 @@ do
 
         local InputLabel = Library:CreateLabel({
             Size = UDim2.new(1, 0, 0, 15);
-            TextSize = 14;
+            TextSize = 13;
             Text = Info.Text;
             TextXAlignment = Enum.TextXAlignment.Left;
             ZIndex = 5;
@@ -2036,7 +2050,7 @@ do
 
             Text = Info.Default or '';
             TextColor3 = Library.FontColor;
-            TextSize = 14;
+            TextSize = 13;
             TextStrokeTransparency = 0;
             TextXAlignment = Enum.TextXAlignment.Left;
 
@@ -2205,7 +2219,7 @@ do
         local ToggleLabel = Library:CreateLabel({
             Size = UDim2.new(0, 216, 1, 0);
             Position = UDim2.new(1, 6, 0, 0);
-            TextSize = 14;
+            TextSize = 13;
             Text = Info.Text;
             TextXAlignment = Enum.TextXAlignment.Left;
             ZIndex = 6;
@@ -2357,8 +2371,8 @@ do
 
         if not Info.Compact then
             Library:CreateLabel({
-                Size = UDim2.new(1, 0, 0, 10);
-                TextSize = 14;
+                Size = UDim2.new(1, 0, 0, 12);
+                TextSize = 12;
                 Text = Info.Text;
                 TextXAlignment = Enum.TextXAlignment.Left;
                 TextYAlignment = Enum.TextYAlignment.Bottom;
@@ -2420,7 +2434,7 @@ do
 
         local DisplayLabel = Library:CreateLabel({
             Size = UDim2.new(1, 0, 1, 0);
-            TextSize = 14;
+            TextSize = 11;
             Text = 'Infinite';
             ZIndex = 9;
             Parent = SliderInner;
@@ -2560,8 +2574,8 @@ do
 
         if not Info.Compact then
             local DropdownLabel = Library:CreateLabel({
-                Size = UDim2.new(1, 0, 0, 10);
-                TextSize = 14;
+                Size = UDim2.new(1, 0, 0, 12);
+                TextSize = 12;
                 Text = Info.Text;
                 TextXAlignment = Enum.TextXAlignment.Left;
                 TextYAlignment = Enum.TextYAlignment.Bottom;
@@ -2626,7 +2640,7 @@ do
         local ItemList = Library:CreateLabel({
             Position = UDim2.new(0, 5, 0, 0);
             Size = UDim2.new(1, -5, 1, 0);
-            TextSize = 14;
+            TextSize = 12;
             Text = '--';
             TextXAlignment = Enum.TextXAlignment.Left;
             TextWrapped = true;
@@ -2776,7 +2790,7 @@ do
                     Active = false;
                     Size = UDim2.new(1, -6, 1, 0);
                     Position = UDim2.new(0, 6, 0, 0);
-                    TextSize = 14;
+                    TextSize = 12;
                     Text = Value;
                     TextXAlignment = Enum.TextXAlignment.Left;
                     ZIndex = 25;
@@ -3208,7 +3222,7 @@ do
         Size = UDim2.new(1, -8, 0, 18);
         Position = UDim2.new(0, 5, 0, 2);
         Text = 'Keybinds';
-        TextSize = 14;
+        TextSize = 13;
         TextXAlignment = Enum.TextXAlignment.Left;
         ZIndex = 104;
         Parent = KeybindInner;
@@ -3260,13 +3274,25 @@ do
                 
                 local tag = child:FindFirstChild("TagLabel")
                 local name = child:FindFirstChild("NameLabel")
+
+                if not tag or not name then
+                    for _, sub in next, child:GetChildren() do
+                        if sub:IsA("TextLabel") then
+                            if not tag then
+                                tag = sub
+                            elseif not name and sub ~= tag then
+                                name = sub
+                            end
+                        end
+                    end
+                end
                 
                 local tagText = tag and tag.Text or ""
                 local nameText = name and name.Text or ""
                 
-                local tagWidth = tag and math.max(tag.TextBounds.X, Library:GetTextBounds(tagText, Library.Font, 13)) or 0
-                local nameWidth = name and math.max(name.TextBounds.X, Library:GetTextBounds(nameText, Library.Font, 13)) or 0
-                local totalWidth = tagWidth + nameWidth + 44
+                local tagWidth = tag and math.max(tag.TextBounds.X, Library:GetTextBounds(tagText, Library.Font, 12)) or 0
+                local nameWidth = name and math.max(name.TextBounds.X, Library:GetTextBounds(nameText, Library.Font, 12)) or 0
+                local totalWidth = tagWidth + nameWidth + 36
                 
                 if totalWidth > maxWidth then
                     maxWidth = totalWidth
@@ -3482,6 +3508,7 @@ function Library:CreateWindow(...)
     local WindowLabel = Library:CreateLabel({
         Position = UDim2.new(0, 7, 0, 0);
         Size = UDim2.new(0, 0, 0, 25);
+        TextSize = 14;
         Text = Config.Title or '';
         TextXAlignment = Enum.TextXAlignment.Left;
         ZIndex = 1;
@@ -3556,7 +3583,7 @@ function Library:CreateWindow(...)
             Tabboxes = {};
         };
 
-        local TabButtonWidth = Library:GetTextBounds(Name, Library.Font, 16);
+        local TabButtonWidth = Library:GetTextBounds(Name, Library.Font, 14);
 
         local TabButton = Library:Create('Frame', {
             BackgroundColor3 = Library.BackgroundColor;
@@ -3574,6 +3601,7 @@ function Library:CreateWindow(...)
         local TabButtonLabel = Library:CreateLabel({
             Position = UDim2.new(0, 0, 0, 0);
             Size = UDim2.new(1, 0, 1, -1);
+            TextSize = 14;
             Text = Name;
             ZIndex = 1;
             Parent = TabButton;
@@ -3718,7 +3746,7 @@ function Library:CreateWindow(...)
             local GroupboxLabel = Library:CreateLabel({
                 Size = UDim2.new(1, 0, 0, 18);
                 Position = UDim2.new(0, 4, 0, 2);
-                TextSize = 14;
+                TextSize = 13;
                 Text = Info.Name;
                 TextXAlignment = Enum.TextXAlignment.Left;
                 ZIndex = 5;
@@ -3845,7 +3873,7 @@ function Library:CreateWindow(...)
 
                 local ButtonLabel = Library:CreateLabel({
                     Size = UDim2.new(1, 0, 1, 0);
-                    TextSize = 14;
+                    TextSize = 13;
                     Text = Name;
                     TextXAlignment = Enum.TextXAlignment.Center;
                     ZIndex = 7;
@@ -4051,18 +4079,59 @@ function Library:CreateWindow(...)
 
         Outer.Visible = Toggled;
 
+        if not Toggled then
+            for Frame, _ in next, Library.OpenedFrames do
+                Frame.Visible = false;
+                Library.OpenedFrames[Frame] = nil;
+            end;
+        end;
+
         Fading = false;
     end
 
-    Library:GiveSignal(InputService.InputBegan:Connect(function(Input, Processed)
+    function Library:SetToggleKeybind(Keybind)
+        Library.ToggleKeybind = Keybind;
+    end
+    Library.SetOpenKey = Library.SetToggleKeybind;
+
+    local function CheckToggleKey(Input)
+        if InputService:GetFocusedTextBox() then return false end
+
+        local targetKey = nil
         if type(Library.ToggleKeybind) == 'table' and Library.ToggleKeybind.Type == 'KeyPicker' then
-            if Input.UserInputType == Enum.UserInputType.Keyboard and Input.KeyCode.Name == Library.ToggleKeybind.Value then
-                task.spawn(Library.Toggle)
+            targetKey = Library.ToggleKeybind.Value
+        elseif typeof(Library.ToggleKeybind) == 'EnumItem' then
+            targetKey = Library.ToggleKeybind.Name
+        elseif type(Library.ToggleKeybind) == 'string' then
+            targetKey = Library.ToggleKeybind
+        end
+
+        if targetKey and targetKey ~= 'None' and targetKey ~= '' then
+            if targetKey == 'MB1' and Input.UserInputType == Enum.UserInputType.MouseButton1 then
+                return true
+            elseif targetKey == 'MB2' and Input.UserInputType == Enum.UserInputType.MouseButton2 then
+                return true
+            elseif Input.UserInputType == Enum.UserInputType.Keyboard and Input.KeyCode.Name == targetKey then
+                return true
             end
-        elseif Input.KeyCode == Enum.KeyCode.RightControl or (Input.KeyCode == Enum.KeyCode.RightShift and (not Processed)) then
-            task.spawn(Library.Toggle)
+        else
+            if Input.KeyCode == Enum.KeyCode.RightControl or Input.KeyCode == Enum.KeyCode.RightShift then
+                return true
+            end
+        end
+
+        return false
+    end
+
+    Library:GiveSignal(InputService.InputBegan:Connect(function(Input, Processed)
+        if CheckToggleKey(Input) then
+            task.spawn(function() Library:Toggle() end)
         end
     end))
+
+    if Config.ToggleKeybind or Config.ToggleKey then
+        Library.ToggleKeybind = Config.ToggleKeybind or Config.ToggleKey
+    end
 
     if Config.AutoShow then task.spawn(Library.Toggle) end
 
