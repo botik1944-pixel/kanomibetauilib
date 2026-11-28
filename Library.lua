@@ -43,15 +43,11 @@ local Library = {
             AccentColor2 = Color3.fromHex('#e8b8ff');
         };
         Xmas = {
-            AccentColor = Color3.fromHex('#d1000e');
+            AccentColor = Color3.fromHex('#cc0210');
             AccentColor2 = Color3.fromHex('#fff1f0');
         };
-        XmasAlt = {
-            AccentColor = Color3.fromHex('#d1000e');
-            AccentColor2 = Color3.fromHex('#40ff70');
-        };
     };
-    ThemeOrder = { 'Kanomi', 'Xmas', 'XmasAlt' };
+    ThemeOrder = { 'Kanomi', 'Xmas' };
     CurrentTheme = 'Kanomi';
 
     Black = Color3.new(0, 0, 0);
@@ -2265,11 +2261,8 @@ do
             Parent = ToggleOuter;
         });
 
-        Library:AddToRegistry(ToggleStroke, {
-            Color = function()
-                return Toggle.Value and (Library.AccentColorDark or Library.AccentColor) or Library.OutlineColor;
-            end;
-        });
+        local ToggleStrokeGradient = Library:ApplyAccentGradient(ToggleStroke, 45);
+        ToggleStrokeGradient.Enabled = false;
 
         local ToggleInner = Library:Create('Frame', {
             BackgroundColor3 = Color3.new(1, 1, 1);
@@ -2333,12 +2326,21 @@ do
         local currentTweenCheck = nil;
         local currentTweenStroke = nil;
 
+        Library:AddToRegistry(ToggleStroke, {
+            Color = function()
+                local UseAccent = Toggle.Value or (Hovered and Library:IsMouseOverFrame(ToggleRegion));
+                ToggleStrokeGradient.Enabled = UseAccent;
+                return UseAccent and Color3.new(1, 1, 1) or Library.OutlineColor;
+            end;
+        });
+
         ToggleRegion.MouseEnter:Connect(function()
             Hovered = true;
             if not Toggle.Value then
                 if currentTweenStroke then currentTweenStroke:Cancel() currentTweenStroke = nil end;
+                ToggleStrokeGradient.Enabled = true;
                 currentTweenStroke = TweenService:Create(ToggleStroke, TweenInfo.new(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-                    Color = Library.AccentColor
+                    Color = Color3.new(1, 1, 1)
                 });
                 currentTweenStroke:Play();
             end;
@@ -2348,6 +2350,7 @@ do
             Hovered = false;
             if not Toggle.Value then
                 if currentTweenStroke then currentTweenStroke:Cancel() currentTweenStroke = nil end;
+                ToggleStrokeGradient.Enabled = false;
                 currentTweenStroke = TweenService:Create(ToggleStroke, TweenInfo.new(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
                     Color = Library.OutlineColor
                 });
@@ -2361,6 +2364,7 @@ do
                     Hovered = false;
                     if not Toggle.Value then
                         if currentTweenStroke then currentTweenStroke:Cancel() currentTweenStroke = nil end;
+                        ToggleStrokeGradient.Enabled = false;
                         ToggleStroke.Color = Library.OutlineColor;
                     end;
                 end;
@@ -2378,11 +2382,14 @@ do
                 Hovered = false;
             end;
 
-            local TargetStrokeColor = Toggle.Value and (Library.AccentColorDark or Library.AccentColor) or (Hovered and Library.AccentColor or Library.OutlineColor);
+            local UseAccentStroke = Toggle.Value or Hovered;
+            local TargetStrokeColor = UseAccentStroke and Color3.new(1, 1, 1) or Library.OutlineColor;
 
             if currentTweenInner then currentTweenInner:Cancel() currentTweenInner = nil end;
             if currentTweenCheck then currentTweenCheck:Cancel() currentTweenCheck = nil end;
             if currentTweenStroke then currentTweenStroke:Cancel() currentTweenStroke = nil end;
+
+            ToggleStrokeGradient.Enabled = UseAccentStroke;
 
             if Animate then
                 if Toggle.Value then
@@ -3670,8 +3677,7 @@ function Library:CreateWindow(...)
 
     local Inner = Library:Create('Frame', {
         BackgroundColor3 = Library.MainColor;
-        BorderColor3 = Library.AccentColor;
-        BorderMode = Enum.BorderMode.Inset;
+        BorderSizePixel = 0;
         Position = UDim2.new(0, 1, 0, 1);
         Size = UDim2.new(1, -2, 1, -2);
         ZIndex = 1;
@@ -3680,8 +3686,17 @@ function Library:CreateWindow(...)
 
     Library:AddToRegistry(Inner, {
         BackgroundColor3 = 'MainColor';
-        BorderColor3 = 'AccentColor';
     });
+
+    local InnerStroke = Library:Create('UIStroke', {
+        Color = Color3.new(1, 1, 1);
+        Thickness = 1;
+        ApplyStrokeMode = Enum.ApplyStrokeMode.Border;
+        LineJoinMode = Enum.LineJoinMode.Miter;
+        Parent = Inner;
+    });
+
+    Library:ApplyAccentGradient(InnerStroke, 45);
 
     local WindowTopHighlight = Library:Create('Frame', {
         BackgroundColor3 = Color3.new(1, 1, 1);
