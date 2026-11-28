@@ -43,11 +43,11 @@ local Library = {
             AccentColor2 = Color3.fromHex('#e8b8ff');
         };
         Xmas = {
-            AccentColor = Color3.fromHex('#f03a2e');
+            AccentColor = Color3.fromHex('#d1000e');
             AccentColor2 = Color3.fromHex('#fff1f0');
         };
         XmasAlt = {
-            AccentColor = Color3.fromHex('#f03a2e');
+            AccentColor = Color3.fromHex('#d1000e');
             AccentColor2 = Color3.fromHex('#40ff70');
         };
     };
