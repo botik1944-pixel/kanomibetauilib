@@ -4299,13 +4299,13 @@ function Library:CreateWindow(...)
     local Snowflakes = {};
     local Stars = {};
     local StarLines = {};
-    local MAX_STARS = 38;
-    local MAX_LINES = 120;
-    local MAX_SNOW = 50;
-    local STAR_LINK_DIST = 145;
+    local MAX_STARS = 70;
+    local MAX_LINES = 240;
+    local MAX_SNOW = 75;
+    local STAR_LINK_DIST = 185;
 
     for i = 1, MAX_SNOW do
-        local SizePx = math.random(2, 5);
+        local SizePx = math.random(3, 7);
         local Flake = Library:Create('Frame', {
             AnchorPoint = Vector2.new(0.5, 0.5);
             BackgroundColor3 = (i % 3 == 0) and Color3.fromHex('#fff1f0') or Color3.new(1, 1, 1);
@@ -4325,16 +4325,16 @@ function Library:CreateWindow(...)
             Frame = Flake;
             X = math.random();
             Y = math.random();
-            Speed = math.random(35, 90) / 1000;
+            Speed = math.random(40, 100) / 1000;
             SwayFreq = math.random(12, 28) / 10;
-            SwayAmp = math.random(8, 22) / 1000;
+            SwayAmp = math.random(10, 26) / 1000;
             Phase = math.random() * math.pi * 2;
-            BaseAlpha = math.random(35, 80) / 100;
+            BaseAlpha = math.random(55, 95) / 100;
         });
     end;
 
     for i = 1, MAX_STARS do
-        local SizePx = math.random(2, 4);
+        local SizePx = math.random(3, 6);
         local Star = Library:Create('Frame', {
             AnchorPoint = Vector2.new(0.5, 0.5);
             BackgroundColor3 = (i % 2 == 0) and Library.AccentColor2 or Library.AccentColor;
@@ -4351,14 +4351,14 @@ function Library:CreateWindow(...)
         });
 
         local Angle = math.random() * math.pi * 2;
-        local Speed = math.random(18, 45);
+        local Speed = math.random(20, 50);
         table.insert(Stars, {
             Frame = Star;
             X = math.random();
             Y = math.random();
             VX = math.cos(Angle) * Speed;
             VY = math.sin(Angle) * Speed;
-            BaseAlpha = math.random(45, 85) / 100;
+            BaseAlpha = math.random(70, 100) / 100;
             UseAlt = (i % 2 == 0);
         });
     end;
@@ -4460,11 +4460,11 @@ function Library:CreateWindow(...)
                         LineIdx = LineIdx + 1;
                         local Dist = math.sqrt(distSq);
                         local Line = StarLines[LineIdx];
-                        local Alpha = (1 - (Dist / STAR_LINK_DIST)) * 0.45 * BackdropAlpha;
+                        local Alpha = (1 - (Dist / STAR_LINK_DIST)) * 0.78 * BackdropAlpha;
 
                         Line.Visible = true;
                         Line.Position = UDim2.fromOffset((P1[1] + P2[1]) * 0.5, (P1[2] + P2[2]) * 0.5);
-                        Line.Size = UDim2.fromOffset(Dist, 1);
+                        Line.Size = UDim2.fromOffset(Dist, 1.5);
                         Line.Rotation = math.deg(math.atan2(dy, dx));
                         Line.BackgroundColor3 = Library.AccentColor2;
                         Line.BackgroundTransparency = 1 - Alpha;
@@ -4511,8 +4511,20 @@ function Library:CreateWindow(...)
             BackgroundTransparency = Toggled and 0.45 or 1;
         }):Play();
 
-        for _, Desc in next, Outer:GetDescendants() do
+        local FadeTargets = Outer:GetDescendants();
+        table.insert(FadeTargets, 1, Outer);
+
+        for _, Desc in next, FadeTargets do
             if Desc:GetAttribute('ToggleElement') then
+                if Desc.Visible then
+                    local Prop = Desc:IsA('ImageLabel') and 'ImageTransparency' or 'BackgroundTransparency';
+                    if Toggled then
+                        Desc[Prop] = 1;
+                        TweenService:Create(Desc, FadeTweenInfo, { [Prop] = 0 }):Play();
+                    else
+                        TweenService:Create(Desc, FadeTweenInfo, { [Prop] = 1 }):Play();
+                    end;
+                end;
                 continue;
             end;
 
