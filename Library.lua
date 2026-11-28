@@ -472,6 +472,10 @@ function Library:SetTheme(ThemeName)
             Option:Display();
         end;
     end;
+
+    if Library.UpdateBackdropTheme then
+        Library.UpdateBackdropTheme();
+    end;
 end;
 
 function Library:GiveSignal(Signal)
@@ -3287,91 +3291,142 @@ do
     local WatermarkOuter = Library:Create('Frame', {
         AnchorPoint = Vector2.new(0, 0);
         BorderSizePixel = 0;
-        BackgroundColor3 = Color3.fromRGB(255, 255, 255);
-        BackgroundTransparency = 1;
-        Position = UDim2.new(0.04588, 0, 0.02448, 0);
-        Size = UDim2.new(0, 345, 0, 30);
+        BackgroundColor3 = Color3.new(0, 0, 0);
+        Position = UDim2.new(0, 10, 0, 10);
+        Size = UDim2.new(0, 200, 0, 24);
         ZIndex = 200;
         Visible = false;
         Parent = ScreenGui;
     });
 
+    local WatermarkInner = Library:Create('Frame', {
+        BackgroundColor3 = Library.BackgroundColor;
+        BorderColor3 = Library.OutlineColor;
+        BorderMode = Enum.BorderMode.Inset;
+        Position = UDim2.new(0, 1, 0, 1);
+        Size = UDim2.new(1, -2, 1, -2);
+        ZIndex = 201;
+        Parent = WatermarkOuter;
+    });
+
+    Library:AddToRegistry(WatermarkInner, {
+        BackgroundColor3 = 'BackgroundColor';
+        BorderColor3 = 'OutlineColor';
+    }, true);
+
+    local WatermarkHighlight = Library:Create('Frame', {
+        BackgroundColor3 = Color3.new(1, 1, 1);
+        BorderSizePixel = 0;
+        Size = UDim2.new(1, 0, 0, 2);
+        ZIndex = 205;
+        Parent = WatermarkInner;
+    });
+
+    Library:ApplyAccentGradient(WatermarkHighlight, 0, true);
+
+    local WatermarkContainer = Library:Create('Frame', {
+        BackgroundTransparency = 1;
+        Position = UDim2.new(0, 6, 0, 2);
+        Size = UDim2.new(1, -12, 1, -2);
+        ZIndex = 202;
+        Parent = WatermarkInner;
+    });
+
     Library:Create('UIListLayout', {
         FillDirection = Enum.FillDirection.Horizontal;
+        VerticalAlignment = Enum.VerticalAlignment.Center;
         SortOrder = Enum.SortOrder.LayoutOrder;
-        Padding = UDim.new(0, 7);
-        Parent = WatermarkOuter;
+        Padding = UDim.new(0, 5);
+        Parent = WatermarkContainer;
     });
 
     local BrandLabel = Library:CreateLabel({
-        BorderSizePixel = 0;
-        BackgroundColor3 = Color3.fromRGB(3, 3, 3);
-        BackgroundTransparency = 0;
-        FontFace = Font.new("rbxassetid://12188570269", Enum.FontWeight.Bold);
+        BackgroundTransparency = 1;
         TextColor3 = Color3.fromRGB(255, 255, 255);
-        Size = UDim2.new(0, 111, 0, 30);
-        Text = "kanomi";
-        TextSize = 19;
-        TextXAlignment = Enum.TextXAlignment.Center;
-        ZIndex = 201;
-        Parent = WatermarkOuter;
+        Size = UDim2.new(0, 0, 1, 0);
+        AutomaticSize = Enum.AutomaticSize.X;
+        Text = 'kanomi';
+        TextSize = 13;
+        TextXAlignment = Enum.TextXAlignment.Left;
+        ZIndex = 203;
+        Parent = WatermarkContainer;
     }, true);
-
-    Library:Create('UICorner', {
-        CornerRadius = UDim.new(0, 5);
-        Parent = BrandLabel;
-    });
 
     Library:ApplyAccentGradient(BrandLabel, 0, true);
 
-    local StatsFrame = Library:Create('Frame', {
-        BorderSizePixel = 0;
-        BackgroundColor3 = Color3.fromRGB(3, 3, 3);
-        Size = UDim2.new(0, 227, 0, 30);
-        ZIndex = 201;
-        Parent = WatermarkOuter;
-    });
-
-    Library:Create('UICorner', {
-        CornerRadius = UDim.new(0, 5);
-        Parent = StatsFrame;
-    });
+    local SeparatorLabel = Library:CreateLabel({
+        BackgroundTransparency = 1;
+        TextColor3 = Color3.fromRGB(130, 130, 130);
+        Size = UDim2.new(0, 0, 1, 0);
+        AutomaticSize = Enum.AutomaticSize.X;
+        Text = '|';
+        TextSize = 13;
+        TextXAlignment = Enum.TextXAlignment.Left;
+        ZIndex = 203;
+        Parent = WatermarkContainer;
+    }, true);
 
     local StatsLabel = Library:CreateLabel({
-        BorderSizePixel = 0;
         BackgroundTransparency = 1;
-        FontFace = Font.new("rbxassetid://12188570269", Enum.FontWeight.Bold);
-        TextColor3 = Color3.fromRGB(255, 255, 255);
-        Size = UDim2.new(1, 0, 1, 0);
-        Text = "FPS: -- | Ping: --ms";
-        TextSize = 19;
-        TextXAlignment = Enum.TextXAlignment.Center;
-        ZIndex = 202;
-        Parent = StatsFrame;
+        TextColor3 = Library.FontColor;
+        Size = UDim2.new(0, 0, 1, 0);
+        AutomaticSize = Enum.AutomaticSize.X;
+        Text = 'FPS: -- | Ping: --ms';
+        TextSize = 13;
+        TextXAlignment = Enum.TextXAlignment.Left;
+        ZIndex = 203;
+        Parent = WatermarkContainer;
     }, true);
+
+    local CustomWatermark = false;
+
+    local function UpdateWatermarkSize()
+        local Width = 14;
+        if BrandLabel.Visible then
+            Width = Width + Library:GetTextBounds(BrandLabel.Text, Library.Font, 13) + 5;
+        end;
+        if SeparatorLabel.Visible then
+            Width = Width + Library:GetTextBounds(SeparatorLabel.Text, Library.Font, 13) + 5;
+        end;
+        Width = Width + Library:GetTextBounds(StatsLabel.Text, Library.Font, 13);
+        WatermarkOuter.Size = UDim2.new(0, Width, 0, 24);
+    end;
+
+    UpdateWatermarkSize();
 
     Library.Watermark = WatermarkOuter;
     Library.WatermarkText = StatsLabel;
+    Library.UpdateWatermark = function(Text)
+        if type(Text) == 'string' then
+            CustomWatermark = true;
+            BrandLabel.Visible = false;
+            SeparatorLabel.Visible = false;
+            StatsLabel.Text = Text;
+            UpdateWatermarkSize();
+        end;
+    end;
     Library:MakeDraggable(Library.Watermark);
 
     local lastUpdate = os.clock()
     local frameCount = 0
     local fps = 60
-    
+
     table.insert(Library.Signals, game:GetService("RunService").RenderStepped:Connect(function()
+        if CustomWatermark then return end;
         frameCount = frameCount + 1
         local now = os.clock()
         if now - lastUpdate >= 0.5 then
             fps = math.round(frameCount / (now - lastUpdate))
             frameCount = 0
             lastUpdate = now
-            
+
             local ping = 0
             pcall(function()
                 ping = math.round(stats().Network.ServerConnection:GetPing() * 1000)
             end)
-            
+
             StatsLabel.Text = string.format("FPS: %d | Ping: %dms", fps, ping)
+            UpdateWatermarkSize();
         end
     end))
 
@@ -3543,7 +3598,10 @@ function Library:SetWatermarkVisibility(Bool)
 end;
 
 function Library:SetWatermark(Text)
-    Library:SetWatermarkVisibility(true)
+    if Library.UpdateWatermark then
+        Library.UpdateWatermark(Text);
+    end;
+    Library:SetWatermarkVisibility(true);
 end;
 
 function Library:Notify(Text, Time)
@@ -3648,7 +3706,7 @@ function Library:CreateWindow(...)
 
     if type(Config.Title) ~= 'string' then Config.Title = 'No title' end
     if type(Config.TabPadding) ~= 'number' then Config.TabPadding = 0 end
-    if type(Config.MenuFadeTime) ~= 'number' then Config.MenuFadeTime = 0.12 end
+    if type(Config.MenuFadeTime) ~= 'number' then Config.MenuFadeTime = 0.25 end
 
     if typeof(Config.Position) ~= 'UDim2' then Config.Position = UDim2.fromOffset(175, 50) end
     if typeof(Config.Size) ~= 'UDim2' then Config.Size = UDim2.fromOffset(550, 600) end
@@ -4222,27 +4280,236 @@ function Library:CreateWindow(...)
         Parent = ScreenGui;
     });
 
-    local TransparencyCache = {};
-    local Toggled = false;
-    local Fading = false;
+    local BackdropFrame = Library:Create('Frame', {
+        BackgroundColor3 = Color3.new(0, 0, 0);
+        BackgroundTransparency = 1;
+        BorderSizePixel = 0;
+        Position = UDim2.fromOffset(0, -60);
+        Size = UDim2.new(1, 0, 1, 60);
+        ClipsDescendants = true;
+        Visible = false;
+        ZIndex = 0;
+        Parent = ScreenGui;
+    });
 
-    function Library:Toggle()
-        if Fading then
+    local BackdropAlpha = 0;
+    local BackdropTargetAlpha = 0;
+    local BackdropFadeSpeed = 1 / math.max(0.05, Config.MenuFadeTime);
+
+    local Snowflakes = {};
+    local Stars = {};
+    local StarLines = {};
+    local MAX_STARS = 38;
+    local MAX_LINES = 120;
+    local MAX_SNOW = 50;
+    local STAR_LINK_DIST = 145;
+
+    for i = 1, MAX_SNOW do
+        local SizePx = math.random(2, 5);
+        local Flake = Library:Create('Frame', {
+            AnchorPoint = Vector2.new(0.5, 0.5);
+            BackgroundColor3 = (i % 3 == 0) and Color3.fromHex('#fff1f0') or Color3.new(1, 1, 1);
+            BackgroundTransparency = 1;
+            BorderSizePixel = 0;
+            Size = UDim2.fromOffset(SizePx, SizePx);
+            Visible = false;
+            ZIndex = 0;
+            Parent = BackdropFrame;
+        });
+        Library:Create('UICorner', {
+            CornerRadius = UDim.new(1, 0);
+            Parent = Flake;
+        });
+
+        table.insert(Snowflakes, {
+            Frame = Flake;
+            X = math.random();
+            Y = math.random();
+            Speed = math.random(35, 90) / 1000;
+            SwayFreq = math.random(12, 28) / 10;
+            SwayAmp = math.random(8, 22) / 1000;
+            Phase = math.random() * math.pi * 2;
+            BaseAlpha = math.random(35, 80) / 100;
+        });
+    end;
+
+    for i = 1, MAX_STARS do
+        local SizePx = math.random(2, 4);
+        local Star = Library:Create('Frame', {
+            AnchorPoint = Vector2.new(0.5, 0.5);
+            BackgroundColor3 = (i % 2 == 0) and Library.AccentColor2 or Library.AccentColor;
+            BackgroundTransparency = 1;
+            BorderSizePixel = 0;
+            Size = UDim2.fromOffset(SizePx, SizePx);
+            Visible = false;
+            ZIndex = 0;
+            Parent = BackdropFrame;
+        });
+        Library:Create('UICorner', {
+            CornerRadius = UDim.new(1, 0);
+            Parent = Star;
+        });
+
+        local Angle = math.random() * math.pi * 2;
+        local Speed = math.random(18, 45);
+        table.insert(Stars, {
+            Frame = Star;
+            X = math.random();
+            Y = math.random();
+            VX = math.cos(Angle) * Speed;
+            VY = math.sin(Angle) * Speed;
+            BaseAlpha = math.random(45, 85) / 100;
+            UseAlt = (i % 2 == 0);
+        });
+    end;
+
+    for i = 1, MAX_LINES do
+        local Line = Library:Create('Frame', {
+            AnchorPoint = Vector2.new(0.5, 0.5);
+            BackgroundColor3 = Library.AccentColor2;
+            BackgroundTransparency = 1;
+            BorderSizePixel = 0;
+            Size = UDim2.fromOffset(0, 1);
+            Visible = false;
+            ZIndex = 0;
+            Parent = BackdropFrame;
+        });
+        table.insert(StarLines, Line);
+    end;
+
+    local function UpdateBackdropTheme()
+        local IsXmas = (Library.CurrentTheme == 'Xmas');
+        for _, Flake in next, Snowflakes do
+            Flake.Frame.Visible = IsXmas;
+        end;
+        for _, Star in next, Stars do
+            Star.Frame.Visible = not IsXmas;
+            Star.Frame.BackgroundColor3 = Star.UseAlt and Library.AccentColor2 or Library.AccentColor;
+        end;
+        if IsXmas then
+            for _, Line in next, StarLines do
+                Line.Visible = false;
+            end;
+        end;
+    end;
+
+    Library.UpdateBackdropTheme = UpdateBackdropTheme;
+    UpdateBackdropTheme();
+
+    local BackdropClock = 0;
+    Library:GiveSignal(RenderStepped:Connect(function(Delta)
+        if not BackdropFrame.Visible then
             return;
         end;
 
+        BackdropClock = BackdropClock + Delta;
+
+        if BackdropAlpha < BackdropTargetAlpha then
+            BackdropAlpha = math.min(BackdropTargetAlpha, BackdropAlpha + Delta * BackdropFadeSpeed);
+        elseif BackdropAlpha > BackdropTargetAlpha then
+            BackdropAlpha = math.max(BackdropTargetAlpha, BackdropAlpha - Delta * BackdropFadeSpeed);
+        end;
+
+        if BackdropAlpha <= 0.001 then
+            return;
+        end;
+
+        local ViewSize = BackdropFrame.AbsoluteSize;
+        local W, H = math.max(1, ViewSize.X), math.max(1, ViewSize.Y);
+
+        if Library.CurrentTheme == 'Xmas' then
+            for _, Flake in next, Snowflakes do
+                Flake.Y = Flake.Y + Flake.Speed * Delta;
+                if Flake.Y > 1.02 then
+                    Flake.Y = -0.02;
+                    Flake.X = math.random();
+                end;
+                local SwayX = Flake.X + math.sin(BackdropClock * Flake.SwayFreq + Flake.Phase) * Flake.SwayAmp;
+                Flake.Frame.Position = UDim2.fromScale(SwayX, Flake.Y);
+                Flake.Frame.BackgroundTransparency = 1 - (Flake.BaseAlpha * BackdropAlpha);
+            end;
+        else
+            local ScreenPositions = {};
+            for i, Star in next, Stars do
+                Star.X = Star.X + (Star.VX * Delta) / W;
+                Star.Y = Star.Y + (Star.VY * Delta) / H;
+
+                if Star.X < 0 then Star.X = 1 elseif Star.X > 1 then Star.X = 0 end;
+                if Star.Y < 0 then Star.Y = 1 elseif Star.Y > 1 then Star.Y = 0 end;
+
+                local Px, Py = Star.X * W, Star.Y * H;
+                ScreenPositions[i] = { Px, Py };
+
+                Star.Frame.Position = UDim2.fromOffset(Px, Py);
+                Star.Frame.BackgroundTransparency = 1 - (Star.BaseAlpha * BackdropAlpha);
+            end;
+
+            local LineIdx = 0;
+            for i = 1, #Stars do
+                local P1 = ScreenPositions[i];
+                for j = i + 1, #Stars do
+                    if LineIdx >= MAX_LINES then
+                        break;
+                    end;
+                    local P2 = ScreenPositions[j];
+                    local dx = P2[1] - P1[1];
+                    local dy = P2[2] - P1[2];
+                    local distSq = dx * dx + dy * dy;
+
+                    if distSq < STAR_LINK_DIST * STAR_LINK_DIST then
+                        LineIdx = LineIdx + 1;
+                        local Dist = math.sqrt(distSq);
+                        local Line = StarLines[LineIdx];
+                        local Alpha = (1 - (Dist / STAR_LINK_DIST)) * 0.45 * BackdropAlpha;
+
+                        Line.Visible = true;
+                        Line.Position = UDim2.fromOffset((P1[1] + P2[1]) * 0.5, (P1[2] + P2[2]) * 0.5);
+                        Line.Size = UDim2.fromOffset(Dist, 1);
+                        Line.Rotation = math.deg(math.atan2(dy, dx));
+                        Line.BackgroundColor3 = Library.AccentColor2;
+                        Line.BackgroundTransparency = 1 - Alpha;
+                    end;
+                end;
+                if LineIdx >= MAX_LINES then
+                    break;
+                end;
+            end;
+
+            for k = LineIdx + 1, MAX_LINES do
+                if StarLines[k].Visible then
+                    StarLines[k].Visible = false;
+                end;
+            end;
+        end;
+    end));
+
+    local TransparencyCache = {};
+    local Toggled = false;
+    local FadeToken = 0;
+
+    function Library:Toggle()
         local FadeTime = Config.MenuFadeTime;
-        Fading = true;
+        FadeToken = FadeToken + 1;
+        local CurrentToken = FadeToken;
+
         Toggled = (not Toggled);
         ModalElement.Modal = Toggled;
+        BackdropFadeSpeed = 1 / math.max(0.05, FadeTime);
+        BackdropTargetAlpha = Toggled and 1 or 0;
 
         if Toggled then
-            -- A bit scuffed, but if we're going from not toggled -> toggled we want to show the frame immediately so that the fade is visible.
             Outer.Visible = true;
+            BackdropFrame.Visible = true;
+            UpdateBackdropTheme();
         end;
 
         Library.Toggled = Toggled;
         InputService.MouseIconEnabled = true;
+
+        local FadeTweenInfo = TweenInfo.new(FadeTime, Enum.EasingStyle.Quad, Enum.EasingDirection.Out);
+        TweenService:Create(BackdropFrame, FadeTweenInfo, {
+            BackgroundTransparency = Toggled and 0.45 or 1;
+        }):Play();
 
         for _, Desc in next, Outer:GetDescendants() do
             if Desc:GetAttribute('ToggleElement') then
@@ -4270,7 +4537,8 @@ function Library:CreateWindow(...)
             end;
 
             for _, Prop in next, Properties do
-                if not Cache[Prop] then
+                local WasCached = (Cache[Prop] ~= nil);
+                if not WasCached then
                     Cache[Prop] = Desc[Prop];
                 end;
 
@@ -4278,26 +4546,34 @@ function Library:CreateWindow(...)
                     continue;
                 end;
 
-                TweenService:Create(Desc, TweenInfo.new(FadeTime, Enum.EasingStyle.Linear), { [Prop] = Toggled and Cache[Prop] or 1 }):Play();
+                if Toggled and not WasCached then
+                    Desc[Prop] = 1;
+                end;
+
+                TweenService:Create(Desc, FadeTweenInfo, { [Prop] = Toggled and Cache[Prop] or 1 }):Play();
             end;
         end;
 
         task.wait(FadeTime);
 
+        if CurrentToken ~= FadeToken then
+            return;
+        end;
+
         Outer.Visible = Toggled;
+        BackdropFrame.Visible = Toggled;
 
         if Toggled then
             for _, Toggle in next, Toggles do
                 Toggle:Display(false);
             end;
         else
+            BackdropAlpha = 0;
             for Frame, _ in next, Library.OpenedFrames do
                 Frame.Visible = false;
                 Library.OpenedFrames[Frame] = nil;
             end;
         end;
-
-        Fading = false;
     end
 
     function Library:SetToggleKeybind(Keybind)
