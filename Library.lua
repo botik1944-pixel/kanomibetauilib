@@ -37,6 +37,23 @@ local Library = {
     OutlineColor = Color3.fromRGB(50, 50, 50);
     RiskColor = Color3.fromRGB(255, 50, 50),
 
+    Themes = {
+        Kanomi = {
+            AccentColor = Color3.fromHex('#961dcf');
+            AccentColor2 = Color3.fromHex('#e8b8ff');
+        };
+        Xmas = {
+            AccentColor = Color3.fromHex('#f03a2e');
+            AccentColor2 = Color3.fromHex('#fff1f0');
+        };
+        XmasAlt = {
+            AccentColor = Color3.fromHex('#f03a2e');
+            AccentColor2 = Color3.fromHex('#40ff70');
+        };
+    };
+    ThemeOrder = { 'Kanomi', 'Xmas', 'XmasAlt' };
+    CurrentTheme = 'Kanomi';
+
     Black = Color3.new(0, 0, 0);
     Font = Font.fromId(12188570269, Enum.FontWeight.Medium),
 
@@ -390,7 +407,9 @@ function Library:RemoveFromRegistry(Instance)
 end;
 
 function Library:UpdateColorsUsingRegistry()
-
+    if Library.AccentColor then
+        Library.AccentColorDark = Library:GetDarkerColor(Library.AccentColor);
+    end;
 
     for Idx, Object in next, Library.Registry do
         for Property, ColorIdx in next, Object.Properties do
@@ -399,6 +418,62 @@ function Library:UpdateColorsUsingRegistry()
             elseif type(ColorIdx) == 'function' then
                 Object.Instance[Property] = ColorIdx()
             end
+        end;
+    end;
+end;
+
+function Library:GetThemes()
+    local List = {};
+    local Seen = {};
+
+    if type(Library.ThemeOrder) == 'table' then
+        for _, Name in next, Library.ThemeOrder do
+            if Library.Themes[Name] and not Seen[Name] then
+                table.insert(List, Name);
+                Seen[Name] = true;
+            end;
+        end;
+    end;
+
+    for Name, _ in next, Library.Themes do
+        if not Seen[Name] then
+            table.insert(List, Name);
+            Seen[Name] = true;
+        end;
+    end;
+
+    return List;
+end;
+
+function Library:SetTheme(ThemeName)
+    local Theme = Library.Themes[ThemeName];
+    if not Theme then
+        return;
+    end;
+
+    Library.CurrentTheme = ThemeName;
+
+    if Theme.AccentColor then
+        Library.AccentColor = Theme.AccentColor;
+        Library.AccentColorDark = Library:GetDarkerColor(Theme.AccentColor);
+    end;
+
+    if Theme.AccentColor2 then
+        Library.AccentColor2 = Theme.AccentColor2;
+    end;
+
+    if Theme.MainColor then Library.MainColor = Theme.MainColor end;
+    if Theme.BackgroundColor then Library.BackgroundColor = Theme.BackgroundColor end;
+    if Theme.OutlineColor then Library.OutlineColor = Theme.OutlineColor end;
+    if Theme.FontColor then Library.FontColor = Theme.FontColor end;
+
+    Library:UpdateColorsUsingRegistry();
+
+    for _, Option in next, Options do
+        if Option.Type == 'Dropdown' and Option.SpecialType == 'Theme' and Option.Value ~= ThemeName then
+            Option.Value = ThemeName;
+            Option:BuildDropdownList();
+            Option:Display();
         end;
     end;
 end;
@@ -441,6 +516,7 @@ do
     local Funcs = {};
 
     function Funcs:AddColorPicker(Idx, Info)
+        local ParentObj = self;
         local ToggleLabel = self.TextLabel;
 
         assert(Info.Default, 'AddColorPicker: Missing default value.');
@@ -1239,6 +1315,10 @@ do
         ColorPicker:Display();
         ColorPicker.DisplayFrame = DisplayFrame
 
+        if ParentObj and ParentObj.Addons then
+            table.insert(ParentObj.Addons, ColorPicker);
+        end
+
         Options[Idx] = ColorPicker;
 
         return self;
@@ -1265,6 +1345,7 @@ do
         if KeyPicker.SyncToggleState then
             Info.Modes = { 'Toggle' }
             Info.Mode = 'Toggle'
+            KeyPicker.Mode = 'Toggle'
         end
 
         local PickOuter = Library:Create('Frame', {
@@ -1274,6 +1355,8 @@ do
             ZIndex = 6;
             Parent = ToggleLabel;
         });
+
+        KeyPicker.PickOuter = PickOuter;
 
         local PickInner = Library:Create('Frame', {
             BackgroundColor3 = Library.BackgroundColor;
@@ -2193,9 +2276,11 @@ do
             BackgroundTransparency = 1;
             BorderSizePixel = 0;
             Size = UDim2.new(1, 0, 1, 0);
+            Visible = false;
             ZIndex = 6;
             Parent = ToggleOuter;
         });
+        ToggleInner:SetAttribute('ToggleElement', true);
 
         Library:Create('UICorner', {
             CornerRadius = UDim.new(0, 4);
@@ -2212,9 +2297,11 @@ do
             Image = 'rbxassetid://6031094667';
             ImageColor3 = Color3.fromRGB(255, 255, 255);
             ImageTransparency = 1;
+            Visible = false;
             ZIndex = 7;
             Parent = ToggleInner;
         });
+        ToggleCheck:SetAttribute('ToggleElement', true);
 
         local ToggleLabel = Library:CreateLabel({
             Size = UDim2.new(0, 216, 1, 0);
@@ -2242,22 +2329,41 @@ do
         });
 
         local Hovered = false;
+        local currentTweenInner = nil;
+        local currentTweenCheck = nil;
+        local currentTweenStroke = nil;
 
         ToggleRegion.MouseEnter:Connect(function()
             Hovered = true;
             if not Toggle.Value then
-                TweenService:Create(ToggleStroke, TweenInfo.new(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+                if currentTweenStroke then currentTweenStroke:Cancel() currentTweenStroke = nil end;
+                currentTweenStroke = TweenService:Create(ToggleStroke, TweenInfo.new(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
                     Color = Library.AccentColor
-                }):Play();
+                });
+                currentTweenStroke:Play();
             end;
         end);
 
         ToggleRegion.MouseLeave:Connect(function()
             Hovered = false;
             if not Toggle.Value then
-                TweenService:Create(ToggleStroke, TweenInfo.new(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+                if currentTweenStroke then currentTweenStroke:Cancel() currentTweenStroke = nil end;
+                currentTweenStroke = TweenService:Create(ToggleStroke, TweenInfo.new(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
                     Color = Library.OutlineColor
-                }):Play();
+                });
+                currentTweenStroke:Play();
+            end;
+        end);
+
+        ToggleRegion.InputEnded:Connect(function(Input)
+            if Input.UserInputType == Enum.UserInputType.MouseButton1 then
+                if not Library:IsMouseOverFrame(ToggleRegion) then
+                    Hovered = false;
+                    if not Toggle.Value then
+                        if currentTweenStroke then currentTweenStroke:Cancel() currentTweenStroke = nil end;
+                        ToggleStroke.Color = Library.OutlineColor;
+                    end;
+                end;
             end;
         end);
 
@@ -2267,22 +2373,53 @@ do
             local TargetBgTrans = Toggle.Value and 0 or 1;
             local TargetCheckTrans = Toggle.Value and 0 or 1;
             local TargetCheckSize = Toggle.Value and UDim2.new(0, 10, 0, 10) or UDim2.new(0, 4, 0, 4);
+
+            if Hovered and not Library:IsMouseOverFrame(ToggleRegion) then
+                Hovered = false;
+            end;
+
             local TargetStrokeColor = Toggle.Value and (Library.AccentColorDark or Library.AccentColor) or (Hovered and Library.AccentColor or Library.OutlineColor);
 
-            if Animate then
-                TweenService:Create(ToggleInner, AnimInfo, {
-                    BackgroundTransparency = TargetBgTrans
-                }):Play();
+            if currentTweenInner then currentTweenInner:Cancel() currentTweenInner = nil end;
+            if currentTweenCheck then currentTweenCheck:Cancel() currentTweenCheck = nil end;
+            if currentTweenStroke then currentTweenStroke:Cancel() currentTweenStroke = nil end;
 
-                TweenService:Create(ToggleCheck, AnimInfo, {
+            if Animate then
+                if Toggle.Value then
+                    ToggleInner.Visible = true;
+                    ToggleCheck.Visible = true;
+                end;
+
+                currentTweenInner = TweenService:Create(ToggleInner, AnimInfo, {
+                    BackgroundTransparency = TargetBgTrans
+                });
+
+                currentTweenCheck = TweenService:Create(ToggleCheck, AnimInfo, {
                     ImageTransparency = TargetCheckTrans,
                     Size = TargetCheckSize
-                }):Play();
+                });
 
-                TweenService:Create(ToggleStroke, AnimInfo, {
+                currentTweenStroke = TweenService:Create(ToggleStroke, AnimInfo, {
                     Color = TargetStrokeColor
-                }):Play();
+                });
+
+                if not Toggle.Value then
+                    currentTweenInner.Completed:Connect(function(playbackState)
+                        if not Toggle.Value and playbackState == Enum.PlaybackState.Completed then
+                            ToggleInner.Visible = false;
+                            ToggleCheck.Visible = false;
+                            ToggleInner.BackgroundTransparency = 1;
+                            ToggleCheck.ImageTransparency = 1;
+                        end;
+                    end);
+                end;
+
+                currentTweenInner:Play();
+                currentTweenCheck:Play();
+                currentTweenStroke:Play();
             else
+                ToggleInner.Visible = Toggle.Value;
+                ToggleCheck.Visible = Toggle.Value;
                 ToggleInner.BackgroundTransparency = TargetBgTrans;
                 ToggleCheck.ImageTransparency = TargetCheckTrans;
                 ToggleCheck.Size = TargetCheckSize;
@@ -2323,6 +2460,15 @@ do
 
         ToggleRegion.InputBegan:Connect(function(Input)
             if Input.UserInputType == Enum.UserInputType.MouseButton1 and not Library:MouseIsOverOpenedFrame() then
+                for _, Addon in next, Toggle.Addons do
+                    if Addon.DisplayFrame and Library:IsMouseOverFrame(Addon.DisplayFrame) then
+                        return;
+                    end;
+                    if Addon.PickOuter and Library:IsMouseOverFrame(Addon.PickOuter) then
+                        return;
+                    end;
+                end;
+
                 Toggle:SetValue(not Toggle.Value) -- Why was it not like this from the start?
                 Library:AttemptSave();
             end;
@@ -2415,6 +2561,10 @@ do
             Size = UDim2.new(0, 0, 1, 0);
             ZIndex = 7;
             Parent = SliderInner;
+        });
+
+        Library:AddToRegistry(Fill, {
+            BorderColor3 = 'AccentColorDark';
         });
 
         Library:ApplyAccentGradient(Fill, 0);
@@ -2549,6 +2699,19 @@ do
         elseif Info.SpecialType == 'Team' then
             Info.Values = GetTeamsString();
             Info.AllowNull = true;
+        elseif Info.SpecialType == 'Theme' then
+            Info.Values = Library:GetThemes();
+            Info.Default = Info.Default or Library.CurrentTheme or 'Kanomi';
+            Info.Multi = false;
+            local UserCallback = Info.Callback;
+            Info.Callback = function(Value)
+                if Value then
+                    Library:SetTheme(Value);
+                end;
+                if UserCallback then
+                    UserCallback(Value);
+                end;
+            end;
         end;
 
         assert(Info.Values, 'AddDropdown: Missing dropdown value list.');
@@ -2563,7 +2726,7 @@ do
             Value = Info.Multi and {};
             Multi = Info.Multi;
             Type = 'Dropdown';
-            SpecialType = Info.SpecialType; -- can be either 'Player' or 'Team'
+            SpecialType = Info.SpecialType; -- can be 'Player', 'Team', or 'Theme'
             Callback = Info.Callback or function(Value) end;
         };
 
@@ -2981,12 +3144,37 @@ do
             Dropdown:Display();
         end
 
+        if Info.SpecialType == 'Theme' and Dropdown.Value and Dropdown.Value ~= Library.CurrentTheme then
+            Library:SetTheme(Dropdown.Value);
+        end;
+
         Groupbox:AddBlank(Info.BlankSize or 5);
         Groupbox:Resize();
 
         Options[Idx] = Dropdown;
 
         return Dropdown;
+    end;
+
+    function Funcs:AddThemeDropdown(Idx, Info)
+        if type(Idx) == 'table' then
+            Info = Idx;
+            Idx = Info.Idx or 'ThemeDropdown';
+        end;
+
+        Idx = Idx or 'ThemeDropdown';
+        Info = Info or {};
+
+        local ThemeInfo = {};
+        for Key, Value in next, Info do
+            ThemeInfo[Key] = Value;
+        end;
+
+        ThemeInfo.SpecialType = 'Theme';
+        ThemeInfo.Text = ThemeInfo.Text or 'Theme';
+        ThemeInfo.Default = ThemeInfo.Default or Library.CurrentTheme or 'Kanomi';
+
+        return self:AddDropdown(Idx, ThemeInfo);
     end;
 
     function Funcs:AddDependencyBox()
@@ -4042,6 +4230,10 @@ function Library:CreateWindow(...)
         InputService.MouseIconEnabled = true;
 
         for _, Desc in next, Outer:GetDescendants() do
+            if Desc:GetAttribute('ToggleElement') then
+                continue;
+            end;
+
             local Properties = {};
 
             if Desc:IsA('ImageLabel') then
@@ -4079,7 +4271,11 @@ function Library:CreateWindow(...)
 
         Outer.Visible = Toggled;
 
-        if not Toggled then
+        if Toggled then
+            for _, Toggle in next, Toggles do
+                Toggle:Display(false);
+            end;
+        else
             for Frame, _ in next, Library.OpenedFrames do
                 Frame.Visible = false;
                 Library.OpenedFrames[Frame] = nil;
