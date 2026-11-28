@@ -4299,10 +4299,10 @@ function Library:CreateWindow(...)
     local Snowflakes = {};
     local Stars = {};
     local StarLines = {};
-    local MAX_STARS = 70;
-    local MAX_LINES = 240;
+    local MAX_STARS = 45;
+    local MAX_LINES = 400;
     local MAX_SNOW = 75;
-    local STAR_LINK_DIST = 185;
+    local STAR_LINK_DIST = 165;
 
     for i = 1, MAX_SNOW do
         local SizePx = math.random(3, 7);
@@ -4460,11 +4460,12 @@ function Library:CreateWindow(...)
                         LineIdx = LineIdx + 1;
                         local Dist = math.sqrt(distSq);
                         local Line = StarLines[LineIdx];
-                        local Alpha = (1 - (Dist / STAR_LINK_DIST)) * 0.78 * BackdropAlpha;
+                        local T = 1 - (Dist / STAR_LINK_DIST);
+                        local Alpha = (T * math.sqrt(T)) * 0.58 * BackdropAlpha;
 
                         Line.Visible = true;
                         Line.Position = UDim2.fromOffset((P1[1] + P2[1]) * 0.5, (P1[2] + P2[2]) * 0.5);
-                        Line.Size = UDim2.fromOffset(Dist, 1.5);
+                        Line.Size = UDim2.fromOffset(Dist, 2);
                         Line.Rotation = math.deg(math.atan2(dy, dx));
                         Line.BackgroundColor3 = Library.AccentColor2;
                         Line.BackgroundTransparency = 1 - Alpha;
