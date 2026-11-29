@@ -4288,7 +4288,7 @@ function Library:CreateWindow(...)
         Size = UDim2.new(1, 0, 1, 60);
         ClipsDescendants = true;
         Visible = false;
-        ZIndex = 0;
+        ZIndex = -2;
         Parent = ScreenGui;
     });
 
@@ -4369,9 +4369,9 @@ function Library:CreateWindow(...)
             BackgroundColor3 = Library.AccentColor2;
             BackgroundTransparency = 1;
             BorderSizePixel = 0;
-            Size = UDim2.fromOffset(0, 1);
+            Size = UDim2.fromOffset(0, 2);
             Visible = false;
-            ZIndex = 0;
+            ZIndex = -1;
             Parent = BackdropFrame;
         });
         table.insert(StarLines, Line);
@@ -4440,7 +4440,7 @@ function Library:CreateWindow(...)
                 local Px, Py = Star.X * W, Star.Y * H;
                 ScreenPositions[i] = { Px, Py };
 
-                Star.Frame.Position = UDim2.fromOffset(Px, Py);
+                Star.Frame.Position = UDim2.fromScale(Star.X, Star.Y);
                 Star.Frame.BackgroundTransparency = 1 - (Star.BaseAlpha * BackdropAlpha);
             end;
 
@@ -4464,7 +4464,7 @@ function Library:CreateWindow(...)
                         local Alpha = (T * math.sqrt(T)) * 0.58 * BackdropAlpha;
 
                         Line.Visible = true;
-                        Line.Position = UDim2.fromOffset((P1[1] + P2[1]) * 0.5, (P1[2] + P2[2]) * 0.5);
+                        Line.Position = UDim2.fromScale(((P1[1] + P2[1]) * 0.5) / W, ((P1[2] + P2[2]) * 0.5) / H);
                         Line.Size = UDim2.fromOffset(Dist, 2);
                         Line.Rotation = math.deg(math.atan2(dy, dx));
                         Line.BackgroundColor3 = Library.AccentColor2;
