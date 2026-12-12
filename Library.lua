@@ -42,13 +42,19 @@ local Library = {
         Kanomi = {
             AccentColor = Color3.fromHex('#961dcf');
             AccentColor2 = Color3.fromHex('#e8b8ff');
+            CursorGlow = true;
+        };
+        Tropical = {
+            AccentColor = Color3.fromHex('#56e37c');
+            AccentColor2 = Color3.new(1, 1, 1);
+            CursorGlow = true;
         };
         Xmas = {
             AccentColor = Color3.fromHex('#cc0210');
             AccentColor2 = Color3.fromHex('#fff1f0');
         };
     };
-    ThemeOrder = { 'Kanomi', 'Xmas' };
+    ThemeOrder = { 'Kanomi', 'Tropical', 'Xmas' };
     CurrentTheme = 'Kanomi';
 
     Black = Color3.new(0, 0, 0);
@@ -4322,11 +4328,11 @@ function Library:CreateWindow(...)
         Type = Enum.GradientType.Radial;
         Color = GetCursorGlowColors();
         Transparency = NumberSequence.new({
-            NumberSequenceKeypoint.new(0, 0.18);
-            NumberSequenceKeypoint.new(0.15, 0.30);
-            NumberSequenceKeypoint.new(0.36, 0.55);
-            NumberSequenceKeypoint.new(0.65, 0.82);
-            NumberSequenceKeypoint.new(0.86, 0.97);
+            NumberSequenceKeypoint.new(0, 0.02);
+            NumberSequenceKeypoint.new(0.15, 0.12);
+            NumberSequenceKeypoint.new(0.36, 0.32);
+            NumberSequenceKeypoint.new(0.65, 0.65);
+            NumberSequenceKeypoint.new(0.86, 0.91);
             NumberSequenceKeypoint.new(1, 1);
         });
         Parent = CursorGlow;
@@ -4335,6 +4341,7 @@ function Library:CreateWindow(...)
 
     local GlowPosition = Vector2.zero;
     local GlowAlpha = 0;
+    local HasCursorGlow = false;
     local WindowFocused = true;
 
     Library:GiveSignal(InputService.WindowFocused:Connect(function()
@@ -4394,8 +4401,10 @@ function Library:CreateWindow(...)
     end;
 
     local function UpdateBackdropTheme()
+        local Theme = Library.Themes[Library.CurrentTheme];
         local IsXmas = (Library.CurrentTheme == 'Xmas');
-        if Library.CurrentTheme ~= 'Kanomi' then
+        HasCursorGlow = Theme and Theme.CursorGlow == true;
+        if not HasCursorGlow then
             CursorGlow.Visible = false;
             GlowAlpha = 0;
         end;
@@ -4423,7 +4432,7 @@ function Library:CreateWindow(...)
             BackdropAlpha = math.max(BackdropTargetAlpha, BackdropAlpha - Delta * BackdropFadeSpeed);
         end;
 
-        if Library.CurrentTheme == 'Kanomi' then
+        if HasCursorGlow then
             local ShowGlow = BackdropTargetAlpha > 0 and IsCursorOnBackdrop();
             local ReduceMotion = GuiService.ReducedMotionEnabled;
 
@@ -4443,10 +4452,10 @@ function Library:CreateWindow(...)
             CursorGlow.Visible = GlowAlpha * BackdropAlpha > 0.005;
             if CursorGlow.Visible then
                 local Pulse = ReduceMotion and 0 or math.sin(BackdropClock * 2.2);
-                local Diameter = 360 + 18 * Pulse;
+                local Diameter = 420 + 22 * Pulse;
                 CursorGlow.Position = UDim2.fromOffset(GlowPosition.X, GlowPosition.Y);
                 CursorGlow.Size = UDim2.fromOffset(Diameter, Diameter);
-                CursorGlow.BackgroundTransparency = 1 - GlowAlpha * BackdropAlpha * (0.72 + 0.07 * Pulse);
+                CursorGlow.BackgroundTransparency = 1 - GlowAlpha * BackdropAlpha * (0.92 + 0.06 * Pulse);
             end;
         elseif Library.CurrentTheme == 'Xmas' and BackdropAlpha > 0.001 then
             for _, Flake in next, Snowflakes do
