@@ -4452,7 +4452,7 @@ function Library:CreateWindow(...)
             CursorGlow.Visible = GlowAlpha * BackdropAlpha > 0.005;
             if CursorGlow.Visible then
                 local Pulse = ReduceMotion and 0 or math.sin(BackdropClock * 2.2);
-                local Diameter = 340 + 18 * Pulse;
+                local Diameter = 320 + 18 * Pulse;
                 CursorGlow.Position = UDim2.fromOffset(GlowPosition.X, GlowPosition.Y);
                 CursorGlow.Size = UDim2.fromOffset(Diameter, Diameter);
                 CursorGlow.BackgroundTransparency = 1 - GlowAlpha * BackdropAlpha * (0.92 + 0.06 * Pulse);
