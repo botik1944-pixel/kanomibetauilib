@@ -4297,12 +4297,7 @@ function Library:CreateWindow(...)
     local BackdropFadeSpeed = 1 / math.max(0.05, Config.MenuFadeTime);
 
     local Snowflakes = {};
-    local Stars = {};
-    local StarLines = {};
-    local MAX_STARS = 45;
-    local MAX_LINES = 400;
     local MAX_SNOW = 75;
-    local STAR_LINK_DIST = 165;
 
     for i = 1, MAX_SNOW do
         local SizePx = math.random(3, 7);
@@ -4333,62 +4328,60 @@ function Library:CreateWindow(...)
         });
     end;
 
-    for i = 1, MAX_STARS do
-        local SizePx = math.random(3, 6);
-        local Star = Library:Create('Frame', {
+    local GlowLayers = {
+        { Size = 260, Alpha = 0.05, ColorType = 'Accent1', Speed = 11, Parallax = 0.00 },
+        { Size = 200, Alpha = 0.07, ColorType = 'Accent1', Speed = 11, Parallax = 0.02 },
+        { Size = 150, Alpha = 0.10, ColorType = 'Accent1', Speed = 10, Parallax = 0.04 },
+        { Size = 105, Alpha = 0.13, ColorType = 'Accent2', Speed = 9,  Parallax = 0.06 },
+        { Size = 68,  Alpha = 0.17, ColorType = 'Accent2', Speed = 8,  Parallax = 0.09 },
+        { Size = 36,  Alpha = 0.24, ColorType = 'White',   Speed = 12, Parallax = 0.00 },
+    };
+
+    local GlowNodes = {};
+    for idx, cfg in next, GlowLayers do
+        local Node = Library:Create('Frame', {
             AnchorPoint = Vector2.new(0.5, 0.5);
-            BackgroundColor3 = (i % 2 == 0) and Library.AccentColor2 or Library.AccentColor;
+            BackgroundColor3 = (cfg.ColorType == 'White') and Color3.new(1, 1, 1)
+                or ((cfg.ColorType == 'Accent2') and Library.AccentColor2 or Library.AccentColor);
             BackgroundTransparency = 1;
             BorderSizePixel = 0;
-            Size = UDim2.fromOffset(SizePx, SizePx);
-            Visible = false;
-            ZIndex = 0;
-            Parent = BackdropFrame;
-        });
-        Library:Create('UICorner', {
-            CornerRadius = UDim.new(1, 0);
-            Parent = Star;
-        });
-
-        local Angle = math.random() * math.pi * 2;
-        local Speed = math.random(20, 50);
-        table.insert(Stars, {
-            Frame = Star;
-            X = math.random();
-            Y = math.random();
-            VX = math.cos(Angle) * Speed;
-            VY = math.sin(Angle) * Speed;
-            BaseAlpha = math.random(70, 100) / 100;
-            UseAlt = (i % 2 == 0);
-        });
-    end;
-
-    for i = 1, MAX_LINES do
-        local Line = Library:Create('Frame', {
-            AnchorPoint = Vector2.new(0.5, 0.5);
-            BackgroundColor3 = Library.AccentColor2;
-            BackgroundTransparency = 1;
-            BorderSizePixel = 0;
-            Size = UDim2.fromOffset(0, 2);
+            Size = UDim2.fromOffset(cfg.Size, cfg.Size);
             Visible = false;
             ZIndex = -1;
             Parent = BackdropFrame;
         });
-        table.insert(StarLines, Line);
+        Library:Create('UICorner', {
+            CornerRadius = UDim.new(1, 0);
+            Parent = Node;
+        });
+
+        table.insert(GlowNodes, {
+            Frame = Node;
+            BaseSize = cfg.Size;
+            BaseAlpha = cfg.Alpha;
+            ColorType = cfg.ColorType;
+            Speed = cfg.Speed;
+            Parallax = cfg.Parallax;
+            CurX = 0;
+            CurY = 0;
+            Phase = idx * 0.45;
+        });
     end;
+
+    local CursorGlowAlpha = 0;
+    local GlowInitialized = false;
 
     local function UpdateBackdropTheme()
         local IsXmas = (Library.CurrentTheme == 'Xmas');
         for _, Flake in next, Snowflakes do
             Flake.Frame.Visible = IsXmas;
         end;
-        for _, Star in next, Stars do
-            Star.Frame.Visible = not IsXmas;
-            Star.Frame.BackgroundColor3 = Star.UseAlt and Library.AccentColor2 or Library.AccentColor;
-        end;
-        if IsXmas then
-            for _, Line in next, StarLines do
-                Line.Visible = false;
+        for _, Node in next, GlowNodes do
+            Node.Frame.Visible = not IsXmas;
+            if Node.ColorType == 'Accent1' then
+                Node.Frame.BackgroundColor3 = Library.AccentColor;
+            elseif Node.ColorType == 'Accent2' then
+                Node.Frame.BackgroundColor3 = Library.AccentColor2;
             end;
         end;
     end;
@@ -4399,6 +4392,7 @@ function Library:CreateWindow(...)
     local BackdropClock = 0;
     Library:GiveSignal(RenderStepped:Connect(function(Delta)
         if not BackdropFrame.Visible then
+            GlowInitialized = false;
             return;
         end;
 
@@ -4414,9 +4408,6 @@ function Library:CreateWindow(...)
             return;
         end;
 
-        local ViewSize = BackdropFrame.AbsoluteSize;
-        local W, H = math.max(1, ViewSize.X), math.max(1, ViewSize.Y);
-
         if Library.CurrentTheme == 'Xmas' then
             for _, Flake in next, Snowflakes do
                 Flake.Y = Flake.Y + Flake.Speed * Delta;
@@ -4429,58 +4420,43 @@ function Library:CreateWindow(...)
                 Flake.Frame.BackgroundTransparency = 1 - (Flake.BaseAlpha * BackdropAlpha);
             end;
         else
-            local ScreenPositions = {};
-            for i, Star in next, Stars do
-                Star.X = Star.X + (Star.VX * Delta) / W;
-                Star.Y = Star.Y + (Star.VY * Delta) / H;
+            local ViewSize = BackdropFrame.AbsoluteSize;
+            local CenterX, CenterY = ViewSize.X * 0.5, ViewSize.Y * 0.5;
+            local TargetX = Mouse.X - BackdropFrame.AbsolutePosition.X;
+            local TargetY = Mouse.Y - BackdropFrame.AbsolutePosition.Y;
 
-                if Star.X < 0 then Star.X = 1 elseif Star.X > 1 then Star.X = 0 end;
-                if Star.Y < 0 then Star.Y = 1 elseif Star.Y > 1 then Star.Y = 0 end;
+            local IsOnBackground = not (Outer.Visible and Library:IsMouseOverFrame(Outer));
+            local TargetGlowAlpha = IsOnBackground and 1 or 0;
+            local AlphaLerp = math.min(1, Delta * 8);
+            CursorGlowAlpha = CursorGlowAlpha + (TargetGlowAlpha - CursorGlowAlpha) * AlphaLerp;
 
-                local Px, Py = Star.X * W, Star.Y * H;
-                ScreenPositions[i] = { Px, Py };
+            local OffsetFromCenterX = TargetX - CenterX;
+            local OffsetFromCenterY = TargetY - CenterY;
 
-                Star.Frame.Position = UDim2.fromScale(Star.X, Star.Y);
-                Star.Frame.BackgroundTransparency = 1 - (Star.BaseAlpha * BackdropAlpha);
+            for _, Node in next, GlowNodes do
+                local GoalX = TargetX - OffsetFromCenterX * Node.Parallax;
+                local GoalY = TargetY - OffsetFromCenterY * Node.Parallax;
+
+                if not GlowInitialized then
+                    Node.CurX = GoalX;
+                    Node.CurY = GoalY;
+                else
+                    local PosLerp = 1 - math.exp(-Node.Speed * Delta);
+                    Node.CurX = Node.CurX + (GoalX - Node.CurX) * PosLerp;
+                    Node.CurY = Node.CurY + (GoalY - Node.CurY) * PosLerp;
+                end;
+
+                local Pulse = 0.88 + 0.12 * math.sin(BackdropClock * 2.8 + Node.Phase);
+                local AlphaPulse = 0.80 + 0.20 * math.sin(BackdropClock * 2.8 + Node.Phase);
+                local FinalSize = math.round(Node.BaseSize * Pulse);
+                local FinalAlpha = Node.BaseAlpha * AlphaPulse * CursorGlowAlpha * BackdropAlpha;
+
+                Node.Frame.Position = UDim2.fromOffset(Node.CurX, Node.CurY);
+                Node.Frame.Size = UDim2.fromOffset(FinalSize, FinalSize);
+                Node.Frame.BackgroundTransparency = 1 - FinalAlpha;
             end;
 
-            local LineIdx = 0;
-            for i = 1, #Stars do
-                local P1 = ScreenPositions[i];
-                for j = i + 1, #Stars do
-                    if LineIdx >= MAX_LINES then
-                        break;
-                    end;
-                    local P2 = ScreenPositions[j];
-                    local dx = P2[1] - P1[1];
-                    local dy = P2[2] - P1[2];
-                    local distSq = dx * dx + dy * dy;
-
-                    if distSq < STAR_LINK_DIST * STAR_LINK_DIST then
-                        LineIdx = LineIdx + 1;
-                        local Dist = math.sqrt(distSq);
-                        local Line = StarLines[LineIdx];
-                        local T = 1 - (Dist / STAR_LINK_DIST);
-                        local Alpha = (T * math.sqrt(T)) * 0.58 * BackdropAlpha;
-
-                        Line.Visible = true;
-                        Line.Position = UDim2.fromScale(((P1[1] + P2[1]) * 0.5) / W, ((P1[2] + P2[2]) * 0.5) / H);
-                        Line.Size = UDim2.fromOffset(Dist, 2);
-                        Line.Rotation = math.deg(math.atan2(dy, dx));
-                        Line.BackgroundColor3 = Library.AccentColor2;
-                        Line.BackgroundTransparency = 1 - Alpha;
-                    end;
-                end;
-                if LineIdx >= MAX_LINES then
-                    break;
-                end;
-            end;
-
-            for k = LineIdx + 1, MAX_LINES do
-                if StarLines[k].Visible then
-                    StarLines[k].Visible = false;
-                end;
-            end;
+            GlowInitialized = true;
         end;
     end));
 
