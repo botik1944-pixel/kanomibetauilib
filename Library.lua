@@ -1,4 +1,5 @@
 local InputService = game:GetService('UserInputService');
+local GuiService = game:GetService('GuiService');
 local TextService = game:GetService('TextService');
 local CoreGui = game:GetService('CoreGui');
 local Teams = game:GetService('Teams');
@@ -4296,6 +4297,70 @@ function Library:CreateWindow(...)
     local BackdropTargetAlpha = 0;
     local BackdropFadeSpeed = 1 / math.max(0.05, Config.MenuFadeTime);
 
+    local CursorGlow = Library:Create('Frame', {
+        Name = 'CursorGlow';
+        AnchorPoint = Vector2.new(0.5, 0.5);
+        BackgroundColor3 = Color3.new(1, 1, 1);
+        BackgroundTransparency = 1;
+        BorderSizePixel = 0;
+        Interactable = false;
+        Visible = false;
+        ZIndex = -1;
+        Parent = BackdropFrame;
+    });
+
+    local function GetCursorGlowColors()
+        return ColorSequence.new({
+            ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1));
+            ColorSequenceKeypoint.new(0.24, Library.AccentColor2);
+            ColorSequenceKeypoint.new(0.60, Library.AccentColor);
+            ColorSequenceKeypoint.new(1, Library.AccentColor);
+        });
+    end;
+
+    local GlowGradient = Library:Create('UIGradient', {
+        Type = Enum.GradientType.Radial;
+        Color = GetCursorGlowColors();
+        Transparency = NumberSequence.new({
+            NumberSequenceKeypoint.new(0, 0.18);
+            NumberSequenceKeypoint.new(0.15, 0.30);
+            NumberSequenceKeypoint.new(0.36, 0.55);
+            NumberSequenceKeypoint.new(0.65, 0.82);
+            NumberSequenceKeypoint.new(0.86, 0.97);
+            NumberSequenceKeypoint.new(1, 1);
+        });
+        Parent = CursorGlow;
+    });
+    Library:AddToRegistry(GlowGradient, { Color = GetCursorGlowColors });
+
+    local GlowPosition = Vector2.zero;
+    local GlowAlpha = 0;
+    local WindowFocused = true;
+
+    Library:GiveSignal(InputService.WindowFocused:Connect(function()
+        WindowFocused = true;
+    end));
+    Library:GiveSignal(InputService.WindowFocusReleased:Connect(function()
+        WindowFocused = false;
+    end));
+
+    local function IsCursorOnBackdrop()
+        if not WindowFocused or GuiService.MenuIsOpen or not InputService.MouseEnabled
+            or InputService.PreferredInput ~= Enum.PreferredInput.KeyboardAndMouse
+            or not Library:IsMouseOverFrame(BackdropFrame) then
+            return false;
+        end;
+
+        for _, Object in ipairs(CoreGui:GetGuiObjectsAtPosition(Mouse.X, Mouse.Y)) do
+            if Object:IsDescendantOf(ScreenGui) and Object ~= Library.NotificationArea
+                and Object.ZIndex >= 0 and not Object:IsDescendantOf(BackdropFrame) then
+                return false;
+            end;
+        end;
+
+        return true;
+    end;
+
     local Snowflakes = {};
     local MAX_SNOW = 75;
 
@@ -4328,55 +4393,14 @@ function Library:CreateWindow(...)
         });
     end;
 
-    local GlowLayers = {
-        { Size = 420, Alpha = 0.55, ColorType = 'Accent1', Speed = 10, Parallax = 0.03 },
-        { Size = 230, Alpha = 0.45, ColorType = 'Accent2', Speed = 13, Parallax = 0.00 },
-    };
-
-    local GlowNodes = {};
-    for idx, cfg in next, GlowLayers do
-        local Node = Library:Create('ImageLabel', {
-            AnchorPoint = Vector2.new(0.5, 0.5);
-            BackgroundTransparency = 1;
-            BorderSizePixel = 0;
-            Image = 'rbxassetid://5028857084';
-            ImageColor3 = (cfg.ColorType == 'Accent2') and Library.AccentColor2 or Library.AccentColor;
-            ImageTransparency = 1;
-            ScaleType = Enum.ScaleType.Stretch;
-            Size = UDim2.fromOffset(cfg.Size, cfg.Size);
-            Visible = false;
-            ZIndex = -1;
-            Parent = BackdropFrame;
-        });
-
-        table.insert(GlowNodes, {
-            Frame = Node;
-            BaseSize = cfg.Size;
-            BaseAlpha = cfg.Alpha;
-            ColorType = cfg.ColorType;
-            Speed = cfg.Speed;
-            Parallax = cfg.Parallax;
-            CurX = 0;
-            CurY = 0;
-            Phase = idx * 0.6;
-        });
-    end;
-
-    local CursorGlowAlpha = 0;
-    local GlowInitialized = false;
-
     local function UpdateBackdropTheme()
         local IsXmas = (Library.CurrentTheme == 'Xmas');
+        if Library.CurrentTheme ~= 'Kanomi' then
+            CursorGlow.Visible = false;
+            GlowAlpha = 0;
+        end;
         for _, Flake in next, Snowflakes do
             Flake.Frame.Visible = IsXmas;
-        end;
-        for _, Node in next, GlowNodes do
-            Node.Frame.Visible = not IsXmas;
-            if Node.ColorType == 'Accent1' then
-                Node.Frame.ImageColor3 = Library.AccentColor;
-            elseif Node.ColorType == 'Accent2' then
-                Node.Frame.ImageColor3 = Library.AccentColor2;
-            end;
         end;
     end;
 
@@ -4385,8 +4409,9 @@ function Library:CreateWindow(...)
 
     local BackdropClock = 0;
     Library:GiveSignal(RenderStepped:Connect(function(Delta)
-        if not BackdropFrame.Visible then
-            GlowInitialized = false;
+        if not BackdropFrame.Visible or not ScreenGui.Enabled then
+            CursorGlow.Visible = false;
+            GlowAlpha = 0;
             return;
         end;
 
@@ -4398,11 +4423,32 @@ function Library:CreateWindow(...)
             BackdropAlpha = math.max(BackdropTargetAlpha, BackdropAlpha - Delta * BackdropFadeSpeed);
         end;
 
-        if BackdropAlpha <= 0.001 then
-            return;
-        end;
+        if Library.CurrentTheme == 'Kanomi' then
+            local ShowGlow = BackdropTargetAlpha > 0 and IsCursorOnBackdrop();
+            local ReduceMotion = GuiService.ReducedMotionEnabled;
 
-        if Library.CurrentTheme == 'Xmas' then
+            if ShowGlow then
+                local Target = Vector2.new(Mouse.X, Mouse.Y) - BackdropFrame.AbsolutePosition;
+                if GlowAlpha <= 0.005 or ReduceMotion then
+                    GlowPosition = Target;
+                else
+                    GlowPosition = GlowPosition:Lerp(Target, 1 - math.exp(-20 * Delta));
+                end;
+            end;
+
+            local TargetAlpha = ShowGlow and 1 or 0;
+            local FadeRate = ShowGlow and 12 or 22;
+            GlowAlpha = GlowAlpha + (TargetAlpha - GlowAlpha) * (1 - math.exp(-FadeRate * Delta));
+
+            CursorGlow.Visible = GlowAlpha * BackdropAlpha > 0.005;
+            if CursorGlow.Visible then
+                local Pulse = ReduceMotion and 0 or math.sin(BackdropClock * 2.2);
+                local Diameter = 360 + 18 * Pulse;
+                CursorGlow.Position = UDim2.fromOffset(GlowPosition.X, GlowPosition.Y);
+                CursorGlow.Size = UDim2.fromOffset(Diameter, Diameter);
+                CursorGlow.BackgroundTransparency = 1 - GlowAlpha * BackdropAlpha * (0.72 + 0.07 * Pulse);
+            end;
+        elseif Library.CurrentTheme == 'Xmas' and BackdropAlpha > 0.001 then
             for _, Flake in next, Snowflakes do
                 Flake.Y = Flake.Y + Flake.Speed * Delta;
                 if Flake.Y > 1.02 then
@@ -4413,44 +4459,6 @@ function Library:CreateWindow(...)
                 Flake.Frame.Position = UDim2.fromScale(SwayX, Flake.Y);
                 Flake.Frame.BackgroundTransparency = 1 - (Flake.BaseAlpha * BackdropAlpha);
             end;
-        else
-            local ViewSize = BackdropFrame.AbsoluteSize;
-            local CenterX, CenterY = ViewSize.X * 0.5, ViewSize.Y * 0.5;
-            local TargetX = Mouse.X - BackdropFrame.AbsolutePosition.X;
-            local TargetY = Mouse.Y - BackdropFrame.AbsolutePosition.Y;
-
-            local IsOnBackground = not (Outer.Visible and Library:IsMouseOverFrame(Outer));
-            local TargetGlowAlpha = IsOnBackground and 1 or 0;
-            local AlphaLerp = math.min(1, Delta * 8);
-            CursorGlowAlpha = CursorGlowAlpha + (TargetGlowAlpha - CursorGlowAlpha) * AlphaLerp;
-
-            local OffsetFromCenterX = TargetX - CenterX;
-            local OffsetFromCenterY = TargetY - CenterY;
-
-            for _, Node in next, GlowNodes do
-                local GoalX = TargetX - OffsetFromCenterX * Node.Parallax;
-                local GoalY = TargetY - OffsetFromCenterY * Node.Parallax;
-
-                if not GlowInitialized then
-                    Node.CurX = GoalX;
-                    Node.CurY = GoalY;
-                else
-                    local PosLerp = 1 - math.exp(-Node.Speed * Delta);
-                    Node.CurX = Node.CurX + (GoalX - Node.CurX) * PosLerp;
-                    Node.CurY = Node.CurY + (GoalY - Node.CurY) * PosLerp;
-                end;
-
-                local Pulse = 0.88 + 0.12 * math.sin(BackdropClock * 2.8 + Node.Phase);
-                local AlphaPulse = 0.80 + 0.20 * math.sin(BackdropClock * 2.8 + Node.Phase);
-                local FinalSize = math.round(Node.BaseSize * Pulse);
-                local FinalAlpha = Node.BaseAlpha * AlphaPulse * CursorGlowAlpha * BackdropAlpha;
-
-                Node.Frame.Position = UDim2.fromOffset(Node.CurX, Node.CurY);
-                Node.Frame.Size = UDim2.fromOffset(FinalSize, FinalSize);
-                Node.Frame.ImageTransparency = 1 - FinalAlpha;
-            end;
-
-            GlowInitialized = true;
         end;
     end));
 
