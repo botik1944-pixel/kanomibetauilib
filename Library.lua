@@ -4329,30 +4329,24 @@ function Library:CreateWindow(...)
     end;
 
     local GlowLayers = {
-        { Size = 260, Alpha = 0.05, ColorType = 'Accent1', Speed = 11, Parallax = 0.00 },
-        { Size = 200, Alpha = 0.07, ColorType = 'Accent1', Speed = 11, Parallax = 0.02 },
-        { Size = 150, Alpha = 0.10, ColorType = 'Accent1', Speed = 10, Parallax = 0.04 },
-        { Size = 105, Alpha = 0.13, ColorType = 'Accent2', Speed = 9,  Parallax = 0.06 },
-        { Size = 68,  Alpha = 0.17, ColorType = 'Accent2', Speed = 8,  Parallax = 0.09 },
-        { Size = 36,  Alpha = 0.24, ColorType = 'White',   Speed = 12, Parallax = 0.00 },
+        { Size = 420, Alpha = 0.55, ColorType = 'Accent1', Speed = 10, Parallax = 0.03 },
+        { Size = 230, Alpha = 0.45, ColorType = 'Accent2', Speed = 13, Parallax = 0.00 },
     };
 
     local GlowNodes = {};
     for idx, cfg in next, GlowLayers do
-        local Node = Library:Create('Frame', {
+        local Node = Library:Create('ImageLabel', {
             AnchorPoint = Vector2.new(0.5, 0.5);
-            BackgroundColor3 = (cfg.ColorType == 'White') and Color3.new(1, 1, 1)
-                or ((cfg.ColorType == 'Accent2') and Library.AccentColor2 or Library.AccentColor);
             BackgroundTransparency = 1;
             BorderSizePixel = 0;
+            Image = 'rbxassetid://5028857084';
+            ImageColor3 = (cfg.ColorType == 'Accent2') and Library.AccentColor2 or Library.AccentColor;
+            ImageTransparency = 1;
+            ScaleType = Enum.ScaleType.Stretch;
             Size = UDim2.fromOffset(cfg.Size, cfg.Size);
             Visible = false;
             ZIndex = -1;
             Parent = BackdropFrame;
-        });
-        Library:Create('UICorner', {
-            CornerRadius = UDim.new(1, 0);
-            Parent = Node;
         });
 
         table.insert(GlowNodes, {
@@ -4364,7 +4358,7 @@ function Library:CreateWindow(...)
             Parallax = cfg.Parallax;
             CurX = 0;
             CurY = 0;
-            Phase = idx * 0.45;
+            Phase = idx * 0.6;
         });
     end;
 
@@ -4379,9 +4373,9 @@ function Library:CreateWindow(...)
         for _, Node in next, GlowNodes do
             Node.Frame.Visible = not IsXmas;
             if Node.ColorType == 'Accent1' then
-                Node.Frame.BackgroundColor3 = Library.AccentColor;
+                Node.Frame.ImageColor3 = Library.AccentColor;
             elseif Node.ColorType == 'Accent2' then
-                Node.Frame.BackgroundColor3 = Library.AccentColor2;
+                Node.Frame.ImageColor3 = Library.AccentColor2;
             end;
         end;
     end;
@@ -4453,7 +4447,7 @@ function Library:CreateWindow(...)
 
                 Node.Frame.Position = UDim2.fromOffset(Node.CurX, Node.CurY);
                 Node.Frame.Size = UDim2.fromOffset(FinalSize, FinalSize);
-                Node.Frame.BackgroundTransparency = 1 - FinalAlpha;
+                Node.Frame.ImageTransparency = 1 - FinalAlpha;
             end;
 
             GlowInitialized = true;
